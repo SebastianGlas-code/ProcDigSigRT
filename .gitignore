@@ -1,0 +1,19 @@
+# --- CCS Build Artifacts ---
+Debug/
+Release/
+RAM/
+FLASH/
+*.obj
+*.out
+*.map
+*.txt
+
+# --- CCS/Eclipse Metadata ---
+.settings/
+.config/
+.launches/
+.externalToolBuilders/
+
+# --- User-Specific Settings ---
+# These often contain absolute paths that break shared projects
+targetConfigs/*.ccxml

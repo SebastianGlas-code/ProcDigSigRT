@@ -1,0 +1,57 @@
+/**
+ * These arguments were used when this file was generated. They will be automatically applied on subsequent loads
+ * via the GUI or CLI. Run CLI with '--help' for additional information on how to override these arguments.
+ * @cliArgs --board "/boards/LAUNCHXL_F29H85X" --context "CPU1" --product "MCU_SDK_F29H85x@1.02.01.00"
+ * @v2CliArgs --board "/boards/LAUNCHXL_F29H85X" --context "CPU1" --product "MCU_SDK_F29H85x@1.02.01.00"
+ * @versions {"tool":"1.27.0+4565"}
+ */
+
+/**
+ * Import the modules used in this configuration.
+ */
+const led   = scripting.addModule("/driverlib/board_components/led", {}, false);
+const led1  = led.addInstance();
+const jtag  = scripting.addModule("/driverlib/jtag.js");
+const uart  = scripting.addModule("/driverlib/uart.js", {}, false);
+const uart1 = uart.addInstance();
+
+/**
+ * Write custom configuration values to the imported modules.
+ */
+led1.$name                  = "LED_GREEN";
+led1.gpio.$hardware         = system.deviceData.board.components.LED4;
+led1.gpio.$name             = "GPIO_LED_GREEN";
+led1.gpio.writeInitialValue = true;
+led1.gpio.gpioPin.$assign   = "boosterpack1.13";
+
+const divider4       = system.clockTree["EPWMCLKDIV"];
+divider4.divideValue = 1;
+
+const multiplier1         = system.clockTree["PLL_IMULT"];
+multiplier1.multiplyValue = 40;
+
+const mux9       = system.clockTree["XTAL_OR_X1"];
+mux9.inputSelect = "XTAL";
+
+const pinFunction2     = system.clockTree["X1"];
+pinFunction2.XTAL_Freq = 20;
+
+const pinFunction3     = system.clockTree["XTAL"];
+pinFunction3.XTAL_Freq = 20;
+
+jtag.JTAG.$assign        = "JTAG";
+jtag.JTAG.tdoPin.$assign = "GPIO223/TDO";
+jtag.JTAG.tdiPin.$assign = "GPIO222/TDI";
+scripting.suppress("Not pinned out,@@@.+?@@@ is not pinned out on the LaunchPad F29H85X\\.  @@@.+?@@@", jtag.JTAG, "tdoPin");
+scripting.suppress("Not pinned out,@@@.+?@@@ is not pinned out on the LaunchPad F29H85X\\.  @@@.+?@@@", jtag.JTAG, "tdiPin");
+
+uart1.$name                   = "UART_LINK";
+uart1.$hardware               = system.deviceData.board.components.XDS_UART.subComponents.XDS_SCI_INST1;
+uart1.baudSelect              = "115200";
+uart1.txQual.$name            = "myGPIOQUAL0";
+uart1.rxQual.$name            = "myGPIOQUAL1";
+uart1.periphClock.$name       = "driverlib_perClock0";
+uart1.periphConfig.$name      = "driverlib_perConfig0";
+uart1.uart.$assign            = "UARTA";
+uart1.uart.uart_txPin.$assign = "boosterpack1.4";
+uart1.uart.uart_rxPin.$assign = "boosterpack1.3";
