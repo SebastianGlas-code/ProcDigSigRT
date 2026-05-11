@@ -59,15 +59,18 @@ int main(void)
         UART_Command cmd;
         if (UART_Command_GetCommand(&cmd)) {
             // Process the command
-            // For example, echo back or something
+            unsigned int result = UART_Command_Process(&cmd);
+            cmd.error = result;
+            
+            // Send response with complete command: {xxxx,yy,R,dddddddd,eeee}
             char response[50];
-            sprintf(response, "{%s,%s,%s,%s,%s}\n", cmd.xxxx, cmd.yy, cmd.R, cmd.dddddddd, cmd.eeee);
+            sprintf(response, "{%04X,%02X,%c,%08lX,%04X}\n", 
+                    cmd.index, cmd.sub_index, cmd.op_type, cmd.data, result);
             UART_Command_Send(response);
         }
         
         DEVICE_DELAY_US(1);
         bl_counter ++;
-        
     }
 }
 
