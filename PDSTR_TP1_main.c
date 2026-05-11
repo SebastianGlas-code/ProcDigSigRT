@@ -16,6 +16,8 @@
 #include "board.h"
 #include "driverlib.h"
 #include "device.h"
+#include "uart_command.h"
+#include <stdio.h>
 
 //
 // Global Variables
@@ -37,6 +39,8 @@ int main(void)
     //
     Board_init();
 
+    UART_Command_Init();
+
     //
     // Enable PIPE Global Interrupt (for INTs and RTINTs) and INT enable in CPU.
     //
@@ -52,10 +56,14 @@ int main(void)
             led_ctr = bl_counter;
         }
 
-        const int32_t data = UART_readCharNonBlocking(UART_LINK_BASE);
-        if(data != -1 )
-            UART_writeChar(UART_LINK_BASE, (uint8_t)data);
-
+        UART_Command cmd;
+        if (UART_Command_GetCommand(&cmd)) {
+            // Process the command
+            // For example, echo back or something
+            char response[50];
+            sprintf(response, "{%s,%s,%s,%s,%s}\n", cmd.xxxx, cmd.yy, cmd.R, cmd.dddddddd, cmd.eeee);
+            UART_Command_Send(response);
+        }
         
         DEVICE_DELAY_US(1);
         bl_counter ++;
