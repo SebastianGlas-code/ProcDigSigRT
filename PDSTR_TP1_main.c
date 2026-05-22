@@ -17,7 +17,9 @@
 #include "driverlib.h"
 #include "device.h"
 #include "uart_command.h"
+#include "PDSTR_EPWM.h"
 #include <stdio.h>
+
 
 //
 // Global Variables
@@ -35,11 +37,24 @@ int main(void)
     Device_init();
 
     //
+    // Disable sync(Freeze clock to PWM as well)
+    //
+    SysCtl_disablePeripheral(SYSCTL_PERIPH_CLK_TBCLKSYNC);
+
+    //
     // Board Initialization
     //
     Board_init();
 
+
     UART_Command_Init();
+
+    Epwm_Start();
+
+    //
+    // Enable sync and clock to PWM
+    //
+    SysCtl_enablePeripheral(SYSCTL_PERIPH_CLK_TBCLKSYNC);
 
     //
     // Enable PIPE Global Interrupt (for INTs and RTINTs) and INT enable in CPU.
@@ -56,18 +71,7 @@ int main(void)
             led_ctr = bl_counter;
         }
 
-        UART_Command cmd;
-        if (UART_Command_GetCommand(&cmd)) {
-            // Process the command
-            unsigned int result = UART_Command_Process(&cmd);
-            cmd.error = result;
-            
-            // Send response with complete command: {xxxx,yy,R,dddddddd,eeee}
-            char response[50];
-            sprintf(response, "{%04X,%02X,%c,%08lX,%04X}\n", 
-                    cmd.index, cmd.sub_index, cmd.op_type, cmd.data, result);
-            UART_Command_Send(response);
-        }
+        UART_Command_Background();
         
         DEVICE_DELAY_US(1);
         bl_counter ++;

@@ -2,27 +2,32 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "uart_functions.h"
 
 volatile char rxBuffer[UART_COMMAND_BUFFER_SIZE];
 volatile uint16_t rxIndex = 0;
 volatile bool commandAvailable = false;
 volatile UART_Command currentCommand;
 
-// Forward declarations of command handler functions
-unsigned int UART_Command_Handler_Index0(UART_Command* cmd);
-unsigned int UART_Command_Handler_Index1(UART_Command* cmd);
-unsigned int UART_Command_Handler_Index2(UART_Command* cmd);
-unsigned int UART_Command_Handler_Index3(UART_Command* cmd);
-unsigned int UART_Command_Handler_Index4(UART_Command* cmd);
-unsigned int UART_Command_Handler_Index5(UART_Command* cmd);
-unsigned int UART_Command_Handler_Index6(UART_Command* cmd);
-unsigned int UART_Command_Handler_Index7(UART_Command* cmd);
-unsigned int UART_Command_Handler_Index8(UART_Command* cmd);
-unsigned int UART_Command_Handler_Index9(UART_Command* cmd);
-
 void UART_Command_Init(void) {
     rxIndex = 0;
     commandAvailable = false;
+    UART_init_structures();
+}
+
+void UART_Command_Background() {
+        UART_Command cmd;
+        if (UART_Command_GetCommand(&cmd)) {
+            // Process the command
+            unsigned int result = UART_Command_Process(&cmd);
+            cmd.error = result;
+            
+            // Send response with complete command: {xxxx,yy,R,dddddddd,eeee}
+            char response[50];
+            sprintf(response, "{%04X,%02X,%c,%08lX,%04X}\n", 
+                    cmd.index, cmd.sub_index, cmd.op_type, cmd.data, result);
+            UART_Command_Send(response);
+        }
 }
 
 void UART_Command_Send(const char* str) {
@@ -49,26 +54,12 @@ unsigned int UART_Command_Process(UART_Command* cmd) {
     }
 
     switch (cmd->index) {
-        case 0:
-            return UART_Command_Handler_Index0(cmd);
-        case 1:
-            return UART_Command_Handler_Index1(cmd);
-        case 2:
-            return UART_Command_Handler_Index2(cmd);
-        case 3:
-            return UART_Command_Handler_Index3(cmd);
-        case 4:
-            return UART_Command_Handler_Index4(cmd);
-        case 5:
-            return UART_Command_Handler_Index5(cmd);
-        case 6:
-            return UART_Command_Handler_Index6(cmd);
-        case 7:
-            return UART_Command_Handler_Index7(cmd);
-        case 8:
-            return UART_Command_Handler_Index8(cmd);
-        case 9:
-            return UART_Command_Handler_Index9(cmd);
+        case 0x2001:
+            return UART_Command_2001(cmd);
+        case 0x2002:
+            return UART_Command_2002(cmd);
+        case 0x2003:
+            return UART_Command_2003(cmd);
         default:
             return 0x1000;
     }
