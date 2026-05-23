@@ -70,8 +70,10 @@ unsigned int UART_Command_2001(UART_Command *cmd) {
     case 0x4:
       if (cmd->data == 0) {
         pwm_config.hrpwm_enable = 0x0u;
+        Epwm_DAC_clear_HRPWM();
       } else {
         pwm_config.hrpwm_enable = 0x1u;
+        Epwm_DAC_set_HRPWM();
       }
 
       break;

@@ -63,3 +63,14 @@ void Epwm_DAC_set_period(uint32_t period)
 {
     HRPWM_setTimeBasePeriod(PWM_DAC_BASE, (period << 8));
 }
+
+void Epwm_DAC_set_HRPWM()
+{
+    HRPWM_setMEPEdgeSelect(PWM_DAC_BASE, HRPWM_CHANNEL_A, HRPWM_MEP_CTRL_FALLING_EDGE);
+    HRPWM_setMEPEdgeSelect(PWM_DAC_BASE, HRPWM_CHANNEL_B, HRPWM_MEP_CTRL_FALLING_EDGE);
+}
+void Epwm_DAC_clear_HRPWM()
+{
+    HRPWM_setMEPEdgeSelect(PWM_DAC_BASE, HRPWM_CHANNEL_A, HRPWM_MEP_CTRL_DISABLE);
+    HRPWM_setMEPEdgeSelect(PWM_DAC_BASE, HRPWM_CHANNEL_B, HRPWM_MEP_CTRL_DISABLE);
+}
