@@ -47,15 +47,15 @@ void Epwm_DAC_set_compare(uint32_t cmp, HRPWM_CounterCompareModule cmp_module)
 
 //
 // Write CMP
-// cmp: value between -1.0 and 1.0
+// cmp: value between 0.0 and 1.0
 //
 void Epwm_DAC_set_compare_norm(float cmp, HRPWM_CounterCompareModule cmp_module)
 {
     cmp = fminf(cmp, 1.0f);
-    cmp = fmaxf(cmp, -1.0f);
+    cmp = fmaxf(cmp, 0.0f);
 
     float period = (float) HRPWM_getTimeBasePeriod(PWM_DAC_BASE);
-    uint32_t comp_value = (uint32_t) ((cmp + 1.0f) * 0.5f * period);
+    uint32_t comp_value = (uint32_t) (cmp * period);
     HRPWM_setCounterCompareValue(PWM_DAC_BASE, cmp_module, comp_value);
 }
 
