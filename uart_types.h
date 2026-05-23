@@ -12,6 +12,7 @@ typedef struct
 
 typedef struct
 {
+    unsigned long max_subindex;
     float average_a;
     float variance_a;
     float average_b;

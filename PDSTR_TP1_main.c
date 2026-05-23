@@ -18,6 +18,7 @@
 #include "device.h"
 #include "uart_command.h"
 #include "PDSTR_EPWM.h"
+#include "PDSTR_ADC.h"
 #include <stdio.h>
 
 
@@ -48,7 +49,7 @@ int main(void)
 
 
     UART_Command_Init();
-
+    Adc_Start();
     Epwm_Start();
 
     //
@@ -72,6 +73,8 @@ int main(void)
         }
 
         UART_Command_Background();
+
+        Adc_ProcessBackground();
         
         DEVICE_DELAY_US(1);
         bl_counter ++;
