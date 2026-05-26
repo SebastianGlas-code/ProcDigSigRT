@@ -20,4 +20,15 @@ typedef struct
 
 } adc_config_t;
 
+typedef struct
+{
+    unsigned long max_subindex;
+    float frequency;
+    float phase_a;
+    float phase_b;
+    float amplitude_a;
+    float amplitude_b;
+    unsigned long enable;
+
+} dds_config_t;
 #endif

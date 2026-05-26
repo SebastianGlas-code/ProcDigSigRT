@@ -1,10 +1,11 @@
 #include "PDSTR_ADC.h"
+#include "PDSTR_DDS.h"
 #include "uart_functions.h"
 
 #define ADC_NORMALIZE_SCALE (1.0f / 65535.0f)
 
-static volatile float adcSocABuffer[PDSTR_ADC_BUFFER_COUNT][PDSTR_ADC_BUFFER_SIZE];
-static volatile float adcSocBBuffer[PDSTR_ADC_BUFFER_COUNT][PDSTR_ADC_BUFFER_SIZE];
+volatile float adcSocABuffer[PDSTR_ADC_BUFFER_COUNT][PDSTR_ADC_BUFFER_SIZE];
+volatile float adcSocBBuffer[PDSTR_ADC_BUFFER_COUNT][PDSTR_ADC_BUFFER_SIZE];
 static volatile bool adcBufferReady[PDSTR_ADC_BUFFER_COUNT] = {false, false};
 static volatile uint16_t adcWriteIndex = 0U;
 static volatile uint16_t adcWriteBuffer = 0U;
@@ -105,6 +106,8 @@ uint32_t Adc_GetOverrunCount(void)
 __attribute__((interrupt("INT")))
 void PDSTR_ADC_ISR(void)
 {
+    DDS_Process();
+
     if(!adcBufferReady[adcWriteBuffer])
     {
         adcSocABuffer[adcWriteBuffer][adcWriteIndex] =

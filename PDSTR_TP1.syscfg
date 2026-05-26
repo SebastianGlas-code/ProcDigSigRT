@@ -43,6 +43,7 @@ adc1.enableInterrupt1ContinuousMode = true;
 adc1.registerInterrupts             = ["1"];
 adc1.soc0Name                       = "SOCA";
 adc1.soc1Name                       = "SOCB";
+adc1.soc0Channel                    = "ADC_CH_ADCIN2";
 adc1.periphClock.$name              = "driverlib_perClock3";
 adc1.periphConfig.$name             = "driverlib_perConfig3";
 adc1.adcInt1.interruptHandler       = "PDSTR_ADC_ISR";
@@ -51,7 +52,7 @@ adc1.adcInt1.enableInterrupt        = false;
 adc1.analog              = analog1;
 analog1.$name            = "ANALOG_pinmux";
 analog1.useCase          = "CUSTOM";
-analog1.useInterfacePins = ["A0/C24/DACA_OUT","A1/C25"];
+analog1.useInterfacePins = ["A1/C25","A2/D24"];
 
 led1.$name                  = "LED_GREEN";
 led1.gpio.$hardware         = system.deviceData.board.components.LED4;
@@ -129,9 +130,9 @@ uart1.uartInt.interruptHandler = "UART_Command_ISR";
  * version of the tool will not impact the pinmux you originally saw.  These lines can be completely deleted in order to
  * re-solve from scratch.
  */
-analog1.analog.$suggestSolution                       = "ANALOG";
-analog1.analog["a0/c24/daca_outPin"].$suggestSolution = "boosterpack1.30";
-analog1.analog["a1/c25Pin"].$suggestSolution          = "boosterpack1.2";
-epwm1.epwm.$suggestSolution                           = "EPWM1";
-epwm1.epwm.epwm_aPin.$suggestSolution                 = "boosterpack1.40";
-epwm1.epwm.epwm_bPin.$suggestSolution                 = "boosterpack1.39";
+analog1.analog.$suggestSolution              = "ANALOG";
+analog1.analog["a1/c25Pin"].$suggestSolution = "boosterpack1.2";
+analog1.analog["a2/d24Pin"].$suggestSolution = "boosterpack1.6";
+epwm1.epwm.$suggestSolution                  = "EPWM1";
+epwm1.epwm.epwm_aPin.$suggestSolution        = "boosterpack1.40";
+epwm1.epwm.epwm_bPin.$suggestSolution        = "boosterpack1.39";

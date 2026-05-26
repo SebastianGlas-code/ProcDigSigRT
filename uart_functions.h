@@ -8,6 +8,7 @@
 
 extern pwm_config_t pwm_config;
 extern adc_config_t adc_config;
+extern dds_config_t dds_config;
 
 extern void UART_init_structures(void);
 extern unsigned int UART_Command_2001(UART_Command* cmd);

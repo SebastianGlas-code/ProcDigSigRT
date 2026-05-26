@@ -5,9 +5,11 @@
 #include "uart_command.h"
 #include "uart_types.h"
 #include "PDSTR_EPWM.h"
+#include "PDSTR_DDS.h"
 
 pwm_config_t pwm_config;
 adc_config_t adc_config;
+dds_config_t dds_config;
 
 static unsigned long UART_float_to_u32(float value)
 {
@@ -18,6 +20,17 @@ static unsigned long UART_float_to_u32(float value)
 
   converter.f = value;
   return converter.u32;
+}
+
+static float UART_u32_to_float(unsigned long value)
+{
+  union {
+    uint32_t u32;
+    float f;
+  } converter;
+
+  converter.u32 = (uint32_t)value;
+  return converter.f;
 }
 
 void UART_init_structures(void)
@@ -33,6 +46,16 @@ void UART_init_structures(void)
   adc_config.variance_a = 0.0f;
   adc_config.average_b = 0.0f;
   adc_config.variance_b = 0.0f;
+
+  dds_config.max_subindex = 6;
+  dds_config.frequency = 50.0f;
+  dds_config.phase_a = 0.0f;
+  dds_config.phase_b = 0.0f;
+  dds_config.amplitude_a = 0.0f;
+  dds_config.amplitude_b = 0.0f;
+  dds_config.enable = 0;
+
+  DDS_Init();
 }
 
 // PWM Configuration
@@ -146,4 +169,111 @@ unsigned int UART_Command_2002(UART_Command *cmd) {
 
   return UART_NO_ERROR;
 }
-unsigned int UART_Command_2003(UART_Command *cmd) { return UART_ERROR_DATA; }
+unsigned int UART_Command_2003(UART_Command *cmd) {
+
+  switch (cmd->sub_index) {
+  case 0x0:
+  case 0x1:
+  case 0x2:
+  case 0x3:
+  case 0x4:
+  case 0x5:
+  case 0x6:
+    break;
+  default:
+    return UART_ERROR_SUBINDEX;
+  }
+
+  if (cmd->op_type == 'W') {
+    switch (cmd->sub_index) {
+    case 0x0:
+      return UART_ERROR_ACTION;
+    case 0x1: {
+      float frequency = UART_u32_to_float(cmd->data);
+      if ((frequency >= 0.0f) && (frequency <= 5000.0f)) {
+        dds_config.frequency = frequency;
+      } else {
+        return UART_ERROR_DATA;
+      }
+      break;
+    }
+    case 0x2: {
+      float phase = UART_u32_to_float(cmd->data);
+      if ((phase >= 0.0f) && (phase <= 360.0f)) {
+        dds_config.phase_a = phase;
+      } else {
+        return UART_ERROR_DATA;
+      }
+      break;
+    }
+    case 0x3: {
+      float phase = UART_u32_to_float(cmd->data);
+      if ((phase >= 0.0f) && (phase <= 360.0f)) {
+        dds_config.phase_b = phase;
+      } else {
+        return UART_ERROR_DATA;
+      }
+      break;
+    }
+    case 0x4: {
+      float amplitude = UART_u32_to_float(cmd->data);
+      if ((amplitude >= 0.0f) && (amplitude <= 1.0f)) {
+        dds_config.amplitude_a = amplitude;
+      } else {
+        return UART_ERROR_DATA;
+      }
+      break;
+    }
+    case 0x5: {
+      float amplitude = UART_u32_to_float(cmd->data);
+      if ((amplitude >= 0.0f) && (amplitude <= 1.0f)) {
+        dds_config.amplitude_b = amplitude;
+      } else {
+        return UART_ERROR_DATA;
+      }
+      break;
+    }
+    case 0x6:
+      if (cmd->data == 0U) {
+        DDS_Stop();
+      } else if (cmd->data == 1U) {
+        DDS_Start();
+      } else {
+        return UART_ERROR_DATA;
+      }
+      break;
+    default:
+      return UART_ERROR_SUBINDEX;
+    }
+  } else if (cmd->op_type == 'R') {
+    switch (cmd->sub_index) {
+    case 0x0:
+      cmd->data = dds_config.max_subindex;
+      break;
+    case 0x1:
+      cmd->data = UART_float_to_u32(dds_config.frequency);
+      break;
+    case 0x2:
+      cmd->data = UART_float_to_u32(dds_config.phase_a);
+      break;
+    case 0x3:
+      cmd->data = UART_float_to_u32(dds_config.phase_b);
+      break;
+    case 0x4:
+      cmd->data = UART_float_to_u32(dds_config.amplitude_a);
+      break;
+    case 0x5:
+      cmd->data = UART_float_to_u32(dds_config.amplitude_b);
+      break;
+    case 0x6:
+      cmd->data = dds_config.enable;
+      break;
+    default:
+      return UART_ERROR_SUBINDEX;
+    }
+  } else {
+    return UART_ERROR_ACTION;
+  }
+
+  return UART_NO_ERROR;
+}

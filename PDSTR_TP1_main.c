@@ -19,6 +19,7 @@
 #include "uart_command.h"
 #include "PDSTR_EPWM.h"
 #include "PDSTR_ADC.h"
+#include "PDSTR_DDS.h"
 #include <stdio.h>
 
 
@@ -51,6 +52,7 @@ int main(void)
     UART_Command_Init();
     Adc_Start();
     Epwm_Start();
+    DDS_Init();
 
     //
     // Enable sync and clock to PWM
