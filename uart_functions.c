@@ -36,7 +36,7 @@ static float UART_u32_to_float(unsigned long value)
 void UART_init_structures(void)
 {
   pwm_config.max_subindex = 4;
-  pwm_config.tbprd = 276;
+  pwm_config.tbprd = 0xFF;
   pwm_config.cmpa = 0;
   pwm_config.cmpb = 0;
   pwm_config.hrpwm_enable = 1;
