@@ -1,5 +1,6 @@
 #include "PDSTR_ADC.h"
 #include "PDSTR_DDS.h"
+#include "PDSTR_DFT.h"
 #include "uart_functions.h"
 
 #define ADC_NORMALIZE_SCALE (1.0f / 65535.0f)
@@ -55,6 +56,19 @@ void Adc_Stop(void)
     Interrupt_disable(ADC_DAC_ADC_INT1);
 }
 
+void Adc_ResetBuffers(void)
+{
+    uint16_t buffer;
+
+    adcWriteIndex = 0U;
+    adcWriteBuffer = 0U;
+
+    for(buffer = 0U; buffer < PDSTR_ADC_BUFFER_COUNT; buffer++)
+    {
+        adcBufferReady[buffer] = false;
+    }
+}
+
 bool Adc_ProcessBackground(void)
 {
     uint16_t buffer = Adc_GetReadyBuffer();
@@ -92,6 +106,8 @@ bool Adc_ProcessBackground(void)
     adc_stats.samples = PDSTR_ADC_BUFFER_SIZE;
     adc_stats.buffer_index = buffer;
     adc_stats.overrun_count = adcOverrunCount;
+
+    DFT_ProcessBuffer(adcSocABuffer[buffer]);
 
     adcBufferReady[buffer] = false;
 

@@ -31,4 +31,14 @@ typedef struct
     unsigned long enable;
 
 } dds_config_t;
+
+typedef struct
+{
+    unsigned long max_subindex;
+    unsigned long samples;
+    float real_accum;
+    float imag_accum;
+    unsigned long enable;
+    unsigned long result_ready;
+} dft_config_t;
 #endif

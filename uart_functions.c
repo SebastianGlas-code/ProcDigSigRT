@@ -6,10 +6,12 @@
 #include "uart_types.h"
 #include "PDSTR_EPWM.h"
 #include "PDSTR_DDS.h"
+#include "PDSTR_DFT.h"
 
 pwm_config_t pwm_config;
 adc_config_t adc_config;
 dds_config_t dds_config;
+dft_config_t dft_config;
 
 static unsigned long UART_float_to_u32(float value)
 {
@@ -55,6 +57,13 @@ void UART_init_structures(void)
   dds_config.amplitude_b = 0.0f;
   dds_config.enable = 0;
 
+  dft_config.max_subindex = 5;
+  dft_config.samples = 1000;
+  dft_config.real_accum = 0.0f;
+  dft_config.imag_accum = 0.0f;
+  dft_config.enable = 0;
+  dft_config.result_ready = 0;
+  
   DDS_Init();
 }
 
@@ -267,6 +276,81 @@ unsigned int UART_Command_2003(UART_Command *cmd) {
       break;
     case 0x6:
       cmd->data = dds_config.enable;
+      break;
+    default:
+      return UART_ERROR_SUBINDEX;
+    }
+  } else {
+    return UART_ERROR_ACTION;
+  }
+
+  return UART_NO_ERROR;
+}
+
+// DFT Configuration
+unsigned int UART_Command_2004(UART_Command *cmd) {
+
+  switch (cmd->sub_index) {
+  case 0x0:
+  case 0x1:
+  case 0x2:
+  case 0x3:
+  case 0x4:
+  case 0x5:
+    break;
+  default:
+    return UART_ERROR_SUBINDEX;
+  }
+
+  if (cmd->op_type == 'W') {
+    switch (cmd->sub_index) {
+    case 0x0:
+      return UART_ERROR_ACTION;
+    case 0x1: {
+      unsigned long samples = cmd->data;
+      if (samples > 0UL) {
+        dft_config.samples = samples;
+      } else {
+        return UART_ERROR_DATA;
+      }
+      break;
+    }
+    case 0x2:
+    case 0x3:
+      return UART_ERROR_ACTION;
+    case 0x4:
+      if (cmd->data == 0U) {
+        dft_config.enable = 0U;
+      } else if (cmd->data == 1U) {
+        DFT_Start();
+      } else {
+        return UART_ERROR_DATA;
+      }
+      break;
+    case 0x5:
+      return UART_ERROR_ACTION;
+    default:
+      return UART_ERROR_SUBINDEX;
+    }
+  } else if (cmd->op_type == 'R') {
+    switch (cmd->sub_index) {
+    case 0x0:
+      cmd->data = dft_config.max_subindex;
+      break;
+    case 0x1:
+      cmd->data = dft_config.samples;
+      break;
+    case 0x2:
+      cmd->data = UART_float_to_u32(dft_config.real_accum);
+      break;
+    case 0x3:
+      cmd->data = UART_float_to_u32(dft_config.imag_accum);
+      break;
+    case 0x4:
+      cmd->data = dft_config.enable;
+      break;
+    case 0x5:
+      cmd->data = dft_config.result_ready;
       break;
     default:
       return UART_ERROR_SUBINDEX;

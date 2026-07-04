@@ -60,6 +60,8 @@ unsigned int UART_Command_Process(UART_Command* cmd) {
             return UART_Command_2002(cmd);
         case 0x2003:
             return UART_Command_2003(cmd);
+        case 0x2004:
+            return UART_Command_2004(cmd);
         default:
             return 0x1000;
     }

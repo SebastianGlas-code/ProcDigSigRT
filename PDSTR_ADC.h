@@ -34,6 +34,7 @@ typedef struct
 
 void Adc_Start(void);
 void Adc_Stop(void);
+void Adc_ResetBuffers(void);
 bool Adc_ProcessBackground(void);
 uint32_t Adc_GetOverrunCount(void);
 

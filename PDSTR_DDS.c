@@ -4,11 +4,12 @@
 #include <math.h>
 
 #define DDS_TWO_PI 6.2831853071795864769f
-#define DDS_PHASE_SCALE 4294967296.0f
 
 static int32_t ddsSineTable[PDSTR_DDS_TABLE_SIZE];
 static uint32_t ddsPhaseAccumulator = 0U;
 static bool ddsTableReady = false;
+float output_A = 0.0f;
+float output_B = 0.0f;
 
 static float DDS_clamp(float value, float minValue, float maxValue)
 {
@@ -30,7 +31,7 @@ static uint32_t DDS_degrees_to_phase(float phaseDegrees)
     return (uint32_t)((phaseDegrees / 360.0f) * DDS_PHASE_SCALE);
 }
 
-static float DDS_lookup(uint32_t phase)
+float DDS_lookup(uint32_t phase)
 {
     uint32_t index = phase >> 23;
     return (float)ddsSineTable[index] / PDSTR_DDS_Q30_SCALE;
@@ -70,6 +71,11 @@ void DDS_ResetPhase(void)
     ddsPhaseAccumulator = 0U;
 }
 
+uint32_t DDS_GetPhase(void)
+{
+    return ddsPhaseAccumulator;
+}
+
 void DDS_Process(void)
 {
     float frequency;
@@ -105,4 +111,7 @@ void DDS_Process(void)
 
     Epwm_DAC_set_compare_norm(outputA, HRPWM_COUNTER_COMPARE_A);
     Epwm_DAC_set_compare_norm(outputB, HRPWM_COUNTER_COMPARE_B);
+
+    output_A = outputA;
+    output_B = outputB;
 }
