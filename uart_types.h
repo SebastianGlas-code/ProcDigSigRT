@@ -41,4 +41,20 @@ typedef struct
     unsigned long enable;
     unsigned long result_ready;
 } dft_config_t;
+
+typedef struct
+{
+    unsigned long max_subindex;
+    float b0;
+    float b1;
+    float b2;
+    float a1;
+    float a2;
+} iir_config_t;
+
+typedef struct
+{
+    unsigned long max_subindex;
+    float coeff[41];
+} fir_config_t;
 #endif

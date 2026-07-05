@@ -1,9 +1,12 @@
 #include "PDSTR_ADC.h"
 #include "PDSTR_DDS.h"
 #include "PDSTR_DFT.h"
+#include "PDSTR_FILTER.h"
 #include "uart_functions.h"
 
 #define ADC_NORMALIZE_SCALE (1.0f / 65535.0f)
+
+static float dftInputBuffer[PDSTR_ADC_BUFFER_SIZE];
 
 volatile float adcSocABuffer[PDSTR_ADC_BUFFER_COUNT][PDSTR_ADC_BUFFER_SIZE];
 volatile float adcSocBBuffer[PDSTR_ADC_BUFFER_COUNT][PDSTR_ADC_BUFFER_SIZE];
@@ -107,7 +110,11 @@ bool Adc_ProcessBackground(void)
     adc_stats.buffer_index = buffer;
     adc_stats.overrun_count = adcOverrunCount;
 
-    DFT_ProcessBuffer(adcSocABuffer[buffer]);
+    if(dft_config.enable)
+    {
+        Filter_ProcessBuffer(adcSocABuffer[buffer], dftInputBuffer, PDSTR_ADC_BUFFER_SIZE);
+        DFT_ProcessBuffer(dftInputBuffer);
+    }
 
     adcBufferReady[buffer] = false;
 

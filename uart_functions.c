@@ -7,11 +7,14 @@
 #include "PDSTR_EPWM.h"
 #include "PDSTR_DDS.h"
 #include "PDSTR_DFT.h"
+#include "PDSTR_FILTER.h"
 
 pwm_config_t pwm_config;
 adc_config_t adc_config;
 dds_config_t dds_config;
 dft_config_t dft_config;
+iir_config_t iir_config;
+fir_config_t fir_config;
 
 static unsigned long UART_float_to_u32(float value)
 {
@@ -63,7 +66,25 @@ void UART_init_structures(void)
   dft_config.imag_accum = 0.0f;
   dft_config.enable = 0;
   dft_config.result_ready = 0;
-  
+
+  // IIR biquad: identity (pass-through) coefficients
+  iir_config.max_subindex = 5;
+  iir_config.b0 = 1.0f;
+  iir_config.b1 = 0.0f;
+  iir_config.b2 = 0.0f;
+  iir_config.a1 = 0.0f;
+  iir_config.a2 = 0.0f;
+
+  // FIR order 40: identity (pass-through) tap set
+  {
+    unsigned int i;
+    fir_config.max_subindex = PDSTR_FIR_TAPS;
+    fir_config.coeff[0] = 1.0f;
+    for (i = 1U; i < PDSTR_FIR_TAPS; i++) {
+      fir_config.coeff[i] = 0.0f;
+    }
+  }
+
   DDS_Init();
 }
 
@@ -354,6 +375,98 @@ unsigned int UART_Command_2004(UART_Command *cmd) {
       break;
     default:
       return UART_ERROR_SUBINDEX;
+    }
+  } else {
+    return UART_ERROR_ACTION;
+  }
+
+  return UART_NO_ERROR;
+}
+
+// IIR Filter Configuration (2nd-order biquad)
+unsigned int UART_Command_2005(UART_Command *cmd) {
+
+  switch (cmd->sub_index) {
+  case 0x0:
+  case 0x1:
+  case 0x2:
+  case 0x3:
+  case 0x4:
+  case 0x5:
+    break;
+  default:
+    return UART_ERROR_SUBINDEX;
+  }
+
+  if (cmd->op_type == 'W') {
+    switch (cmd->sub_index) {
+    case 0x0:
+      return UART_ERROR_ACTION;
+    case 0x1:
+      iir_config.b0 = UART_u32_to_float(cmd->data);
+      break;
+    case 0x2:
+      iir_config.b1 = UART_u32_to_float(cmd->data);
+      break;
+    case 0x3:
+      iir_config.b2 = UART_u32_to_float(cmd->data);
+      break;
+    case 0x4:
+      iir_config.a1 = UART_u32_to_float(cmd->data);
+      break;
+    case 0x5:
+      iir_config.a2 = UART_u32_to_float(cmd->data);
+      break;
+    default:
+      return UART_ERROR_SUBINDEX;
+    }
+  } else if (cmd->op_type == 'R') {
+    switch (cmd->sub_index) {
+    case 0x0:
+      cmd->data = iir_config.max_subindex;
+      break;
+    case 0x1:
+      cmd->data = UART_float_to_u32(iir_config.b0);
+      break;
+    case 0x2:
+      cmd->data = UART_float_to_u32(iir_config.b1);
+      break;
+    case 0x3:
+      cmd->data = UART_float_to_u32(iir_config.b2);
+      break;
+    case 0x4:
+      cmd->data = UART_float_to_u32(iir_config.a1);
+      break;
+    case 0x5:
+      cmd->data = UART_float_to_u32(iir_config.a2);
+      break;
+    default:
+      return UART_ERROR_SUBINDEX;
+    }
+  } else {
+    return UART_ERROR_ACTION;
+  }
+
+  return UART_NO_ERROR;
+}
+
+// FIR Filter Configuration (order 40, 41 taps)
+unsigned int UART_Command_2006(UART_Command *cmd) {
+
+  if (cmd->sub_index > PDSTR_FIR_TAPS) {
+    return UART_ERROR_SUBINDEX;
+  }
+
+  if (cmd->op_type == 'W') {
+    if (cmd->sub_index == 0x0) {
+      return UART_ERROR_ACTION;
+    }
+    fir_config.coeff[cmd->sub_index - 1U] = UART_u32_to_float(cmd->data);
+  } else if (cmd->op_type == 'R') {
+    if (cmd->sub_index == 0x0) {
+      cmd->data = fir_config.max_subindex;
+    } else {
+      cmd->data = UART_float_to_u32(fir_config.coeff[cmd->sub_index - 1U]);
     }
   } else {
     return UART_ERROR_ACTION;

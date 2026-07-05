@@ -1,6 +1,7 @@
 #include "PDSTR_DFT.h"
 #include "PDSTR_DDS.h"
 #include "PDSTR_ADC.h"
+#include "PDSTR_FILTER.h"
 #include "uart_functions.h"
 
 static uint32_t dft_phase_accum = 0U;
@@ -19,6 +20,9 @@ void DFT_Start(void)
     /* Restart ADC capture so samples are collected from this moment on,
        keeping the buffer data aligned with the seeded reference phase. */
     Adc_ResetBuffers();
+
+    /* Clear FIR/IIR delay lines so filtering starts from a clean state. */
+    Filter_Reset();
 
     dft_config.enable = 1U;
 }
