@@ -110,9 +110,12 @@ bool Adc_ProcessBackground(void)
     adc_stats.buffer_index = buffer;
     adc_stats.overrun_count = adcOverrunCount;
 
+    /* Filter channel A continuously so the FIR/IIR stay settled at the
+       current steady state; only the DFT accumulation is gated by enable. */
+    Filter_ProcessBuffer(adcSocABuffer[buffer], dftInputBuffer, PDSTR_ADC_BUFFER_SIZE);
+
     if(dft_config.enable)
     {
-        Filter_ProcessBuffer(adcSocABuffer[buffer], dftInputBuffer, PDSTR_ADC_BUFFER_SIZE);
         DFT_ProcessBuffer(dftInputBuffer);
     }
 

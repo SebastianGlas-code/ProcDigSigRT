@@ -1,7 +1,6 @@
 #include "PDSTR_DFT.h"
 #include "PDSTR_DDS.h"
 #include "PDSTR_ADC.h"
-#include "PDSTR_FILTER.h"
 #include "uart_functions.h"
 
 static uint32_t dft_phase_accum = 0U;
@@ -18,11 +17,13 @@ void DFT_Start(void)
     dft_config.result_ready = 0U;
 
     /* Restart ADC capture so samples are collected from this moment on,
-       keeping the buffer data aligned with the seeded reference phase. */
+       keeping the buffer data aligned with the seeded reference phase.
+       The FIR/IIR filter is intentionally NOT reset here: it runs
+       continuously so it is already settled at the signal's steady state
+       when the correlation window opens. Resetting it would inject the
+       filter's turn-on transient (a step response to the ~0.5 DC offset of
+       the unipolar ADC signal) into the DFT window and corrupt the result. */
     Adc_ResetBuffers();
-
-    /* Clear FIR/IIR delay lines so filtering starts from a clean state. */
-    Filter_Reset();
 
     dft_config.enable = 1U;
 }

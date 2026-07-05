@@ -77,8 +77,7 @@ void Filter_ProcessBuffer(volatile float *input, float *output, uint16_t count)
     {
         float sample = input[i];
 
-        //
-        sample = Fir_ProcessSample(sample);
+        // sample = Fir_ProcessSample(sample);
         sample = Iir_ProcessSample(sample);
 
         output[i] = sample;
