@@ -1,35 +1,45 @@
 #include "PDSTR_FILTER.h"
-#include "PDSTR_ADC.h"
 #include "uart_functions.h"
 
-/* FIR delay line: firHistory[firPos] holds the most recent sample x[n],
-   older samples wrap backwards through the ring. */
-static float firHistory[PDSTR_FIR_TAPS];
-static uint16_t firPos = 0U;
+/* Per-channel filter state. Each DDS output channel (A and B) needs its own
+   FIR delay line and IIR history so the two signals do not corrupt each
+   other through shared state. */
+typedef struct
+{
+    float firHistory[PDSTR_FIR_TAPS];  /* ring buffer; newest at firPos */
+    uint16_t firPos;
+    float iirX1;
+    float iirX2;
+    float iirY1;
+    float iirY2;
+} FilterState;
 
-/* IIR (Direct Form I) state: input and output history. */
-static float iirX1 = 0.0f;
-static float iirX2 = 0.0f;
-static float iirY1 = 0.0f;
-static float iirY2 = 0.0f;
+static FilterState filterA;
+static FilterState filterB;
 
-void Filter_Reset(void)
+static void FilterState_Reset(FilterState *st)
 {
     uint16_t i;
 
     for(i = 0U; i < PDSTR_FIR_TAPS; i++)
     {
-        firHistory[i] = 0.0f;
+        st->firHistory[i] = 0.0f;
     }
 
-    firPos = 0U;
-    iirX1 = 0.0f;
-    iirX2 = 0.0f;
-    iirY1 = 0.0f;
-    iirY2 = 0.0f;
+    st->firPos = 0U;
+    st->iirX1 = 0.0f;
+    st->iirX2 = 0.0f;
+    st->iirY1 = 0.0f;
+    st->iirY2 = 0.0f;
 }
 
-static float Fir_ProcessSample(float x)
+void Filter_Reset(void)
+{
+    FilterState_Reset(&filterA);
+    FilterState_Reset(&filterB);
+}
+
+static float Fir_ProcessSample(FilterState *st, float x)
 {
     uint16_t k;
     uint16_t idx;
@@ -37,50 +47,63 @@ static float Fir_ProcessSample(float x)
 
     /* Store newest sample, then convolve backwards through the ring:
        coeff[0] multiplies x[n], coeff[k] multiplies x[n-k]. */
-    firHistory[firPos] = x;
-    idx = firPos;
+    st->firHistory[st->firPos] = x;
+    idx = st->firPos;
 
     for(k = 0U; k < PDSTR_FIR_TAPS; k++)
     {
-        acc += fir_config.coeff[k] * firHistory[idx];
+        acc += fir_config.coeff[k] * st->firHistory[idx];
         idx = (idx == 0U) ? (PDSTR_FIR_TAPS - 1U) : (idx - 1U);
     }
 
-    firPos = (firPos + 1U) % PDSTR_FIR_TAPS;
+    st->firPos = (st->firPos + 1U) % PDSTR_FIR_TAPS;
 
     return acc;
 }
 
-static float Iir_ProcessSample(float x)
+static float Iir_ProcessSample(FilterState *st, float x)
 {
     float y;
 
     y = (iir_config.b0 * x) +
-        (iir_config.b1 * iirX1) +
-        (iir_config.b2 * iirX2) -
-        (iir_config.a1 * iirY1) -
-        (iir_config.a2 * iirY2);
+        (iir_config.b1 * st->iirX1) +
+        (iir_config.b2 * st->iirX2) -
+        (iir_config.a1 * st->iirY1) -
+        (iir_config.a2 * st->iirY2);
 
-    iirX2 = iirX1;
-    iirX1 = x;
-    iirY2 = iirY1;
-    iirY1 = y;
+    st->iirX2 = st->iirX1;
+    st->iirX1 = x;
+    st->iirY2 = st->iirY1;
+    st->iirY1 = y;
 
     return y;
 }
 
-void Filter_ProcessBuffer(volatile float *input, float *output, uint16_t count)
+static float Filter_Apply(FilterState *st, float x)
 {
-    uint16_t i;
+    /* Advance both filters every sample so the selected one is always
+       settled (keeps switching between filters seamless), then pick the
+       output according to dft_config.filter_select. */
+    float firOut = Fir_ProcessSample(st, x);
+    float iirOut = Iir_ProcessSample(st, x);
 
-    for(i = 0U; i < count; i++)
+    switch(dft_config.filter_select)
     {
-        float sample = input[i];
-
-        // sample = Fir_ProcessSample(sample);
-        sample = Iir_ProcessSample(sample);
-
-        output[i] = sample;
+    case 1U:   /* IIR */
+        return iirOut;
+    case 2U:   /* FIR */
+        return firOut;
+    default:   /* 0 = no filter (pass-through) */
+        return x;
     }
 }
-     
+
+float Filter_ProcessSampleA(float x)
+{
+    return Filter_Apply(&filterA, x);
+}
+
+float Filter_ProcessSampleB(float x)
+{
+    return Filter_Apply(&filterB, x);
+}

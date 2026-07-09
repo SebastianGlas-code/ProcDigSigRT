@@ -40,6 +40,7 @@ typedef struct
     float imag_accum;
     unsigned long enable;
     unsigned long result_ready;
+    unsigned long filter_select;   /* 0=none, 1=IIR, 2=FIR */
 } dft_config_t;
 
 typedef struct

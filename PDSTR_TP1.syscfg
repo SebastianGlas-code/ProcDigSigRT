@@ -19,6 +19,8 @@ const led1    = led.addInstance();
 const epwm    = scripting.addModule("/driverlib/epwm.js", {}, false);
 const epwm1   = epwm.addInstance();
 const epwm2   = epwm.addInstance();
+const gpio    = scripting.addModule("/driverlib/gpio.js", {}, false);
+const gpio2   = gpio.addInstance();
 const jtag    = scripting.addModule("/driverlib/jtag.js");
 const sysctl  = scripting.addModule("/driverlib/sysctl.js");
 const uart    = scripting.addModule("/driverlib/uart.js", {}, false);
@@ -101,6 +103,10 @@ epwm2.epwmEventTrigger_EPWM_SOC_A_triggerEventPrescalar = "1";
 epwm2.periphClock.$name                                 = "driverlib_perClock2";
 epwm2.periphConfig.$name                                = "driverlib_perConfig2";
 epwm2.epwm.$assign                                      = "EPWM2";
+
+gpio2.$name           = "GPIO_DEBUG";
+gpio2.direction       = "GPIO_DIR_MODE_OUT";
+gpio2.gpioPin.$assign = "boosterpack1.17";
 
 jtag.JTAG.$assign        = "JTAG";
 jtag.JTAG.tdoPin.$assign = "GPIO223/TDO";

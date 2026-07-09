@@ -1,5 +1,6 @@
 #include "PDSTR_DDS.h"
 #include "PDSTR_EPWM.h"
+#include "PDSTR_FILTER.h"
 #include "uart_functions.h"
 #include <math.h>
 
@@ -108,6 +109,11 @@ void DDS_Process(void)
     outputB = 0.5f + (0.5f * amplitudeB *
                       DDS_lookup(ddsPhaseAccumulator +
                                  DDS_degrees_to_phase(dds_config.phase_b)));
+
+    /* Apply the selected filter (IIR/FIR/none) to each DDS output sample,
+       with independent per-channel state, before driving the PWM DAC. */
+    outputA = Filter_ProcessSampleA(outputA);
+    outputB = Filter_ProcessSampleB(outputB);
 
     Epwm_DAC_set_compare_norm(outputA, HRPWM_COUNTER_COMPARE_A);
     Epwm_DAC_set_compare_norm(outputB, HRPWM_COUNTER_COMPARE_B);

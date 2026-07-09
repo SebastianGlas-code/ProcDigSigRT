@@ -13,7 +13,8 @@ extern "C"
 #define PDSTR_FIR_TAPS 41U
 
 void Filter_Reset(void);
-void Filter_ProcessBuffer(volatile float *input, float *output, uint16_t count);
+float Filter_ProcessSampleA(float x);
+float Filter_ProcessSampleB(float x);
 
 #ifdef __cplusplus
 }

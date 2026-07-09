@@ -1,12 +1,9 @@
 #include "PDSTR_ADC.h"
 #include "PDSTR_DDS.h"
 #include "PDSTR_DFT.h"
-#include "PDSTR_FILTER.h"
 #include "uart_functions.h"
 
 #define ADC_NORMALIZE_SCALE (1.0f / 65535.0f)
-
-static float dftInputBuffer[PDSTR_ADC_BUFFER_SIZE];
 
 volatile float adcSocABuffer[PDSTR_ADC_BUFFER_COUNT][PDSTR_ADC_BUFFER_SIZE];
 volatile float adcSocBBuffer[PDSTR_ADC_BUFFER_COUNT][PDSTR_ADC_BUFFER_SIZE];
@@ -110,13 +107,11 @@ bool Adc_ProcessBackground(void)
     adc_stats.buffer_index = buffer;
     adc_stats.overrun_count = adcOverrunCount;
 
-    /* Filter channel A continuously so the FIR/IIR stay settled at the
-       current steady state; only the DFT accumulation is gated by enable. */
-    Filter_ProcessBuffer(adcSocABuffer[buffer], dftInputBuffer, PDSTR_ADC_BUFFER_SIZE);
-
+    /* The DFT correlates the raw ADC channel-A readback (the filter now lives
+       on the DDS output path, not here). */
     if(dft_config.enable)
     {
-        DFT_ProcessBuffer(dftInputBuffer);
+        DFT_ProcessBuffer(adcSocABuffer[buffer]);
     }
 
     adcBufferReady[buffer] = false;
@@ -132,6 +127,7 @@ uint32_t Adc_GetOverrunCount(void)
 __attribute__((interrupt("INT")))
 void PDSTR_ADC_ISR(void)
 {
+    GPIO_writePin(GPIO_DEBUG, 1);
     DDS_Process();
 
     if(!adcBufferReady[adcWriteBuffer])
@@ -173,4 +169,6 @@ void PDSTR_ADC_ISR(void)
         ADC_clearInterruptOverflowStatus(ADC_DAC_BASE, ADC_INT_NUMBER1);
         ADC_clearInterruptStatus(ADC_DAC_BASE, ADC_INT_NUMBER1);
     }
+
+    GPIO_writePin(GPIO_DEBUG, 0);
 }

@@ -60,12 +60,13 @@ void UART_init_structures(void)
   dds_config.amplitude_b = 0.0f;
   dds_config.enable = 0;
 
-  dft_config.max_subindex = 5;
+  dft_config.max_subindex = 6;
   dft_config.samples = 1000;
   dft_config.real_accum = 0.0f;
   dft_config.imag_accum = 0.0f;
   dft_config.enable = 0;
   dft_config.result_ready = 0;
+  dft_config.filter_select = 0;   // 0=none, 1=IIR, 2=FIR
 
   // IIR biquad: identity (pass-through) coefficients
   iir_config.max_subindex = 5;
@@ -318,6 +319,7 @@ unsigned int UART_Command_2004(UART_Command *cmd) {
   case 0x3:
   case 0x4:
   case 0x5:
+  case 0x6:
     break;
   default:
     return UART_ERROR_SUBINDEX;
@@ -350,6 +352,13 @@ unsigned int UART_Command_2004(UART_Command *cmd) {
       break;
     case 0x5:
       return UART_ERROR_ACTION;
+    case 0x6:
+      if (cmd->data <= 2U) {
+        dft_config.filter_select = cmd->data;
+      } else {
+        return UART_ERROR_DATA;
+      }
+      break;
     default:
       return UART_ERROR_SUBINDEX;
     }
@@ -372,6 +381,9 @@ unsigned int UART_Command_2004(UART_Command *cmd) {
       break;
     case 0x5:
       cmd->data = dft_config.result_ready;
+      break;
+    case 0x6:
+      cmd->data = dft_config.filter_select;
       break;
     default:
       return UART_ERROR_SUBINDEX;
